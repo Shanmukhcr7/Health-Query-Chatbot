@@ -1,0 +1,253 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Health Query Chatbot</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --panel: #111827;
+        --accent: #22c55e;
+        --muted: #94a3b8;
+        --text: #e2e8f0;
+        --user: #1f2937;
+        --bot: #0b1220;
+        --warning: #f59e0b;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: radial-gradient(1200px 800px at 20% 0%, #1e293b 0%, #0f172a 40%, #0b1020 100%);
+        color: var(--text);
+      }
+      .wrap {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 24px;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .title {
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+      }
+      .badge {
+        padding: 6px 10px;
+        border: 1px solid #1f2937;
+        border-radius: 999px;
+        font-size: 12px;
+        color: var(--muted);
+        background: #0b1325;
+      }
+      .chat {
+        flex: 1;
+        background: var(--panel);
+        border: 1px solid #1f2937;
+        border-radius: 16px;
+        padding: 16px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .msg {
+        padding: 12px 14px;
+        border-radius: 12px;
+        line-height: 1.4;
+        white-space: pre-wrap;
+        position: relative;
+      }
+      .msg.user {
+        align-self: flex-end;
+        background: var(--user);
+      }
+      .msg.bot {
+        align-self: flex-start;
+        background: var(--bot);
+        border: 1px solid #1f2937;
+      }
+      .meta {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 6px;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        padding: 4px 8px;
+        border-radius: 999px;
+        background: #111827;
+        border: 1px solid #1f2937;
+        color: var(--muted);
+      }
+      .pill.warn {
+        color: #fef3c7;
+        background: rgba(245, 158, 11, 0.1);
+        border-color: rgba(245, 158, 11, 0.4);
+      }
+      .composer {
+        display: flex;
+        gap: 10px;
+      }
+      .input {
+        flex: 1;
+        border: 1px solid #1f2937;
+        border-radius: 12px;
+        padding: 12px;
+        font-size: 14px;
+        background: #0b1325;
+        color: var(--text);
+      }
+      .btn {
+        padding: 12px 16px;
+        border-radius: 12px;
+        border: none;
+        background: var(--accent);
+        color: #052e16;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .footer {
+        font-size: 12px;
+        color: var(--muted);
+        text-align: center;
+      }
+      .text.dots::after {
+        content: "";
+        display: inline-block;
+        width: 20px;
+        text-align: left;
+        animation: dots 1s steps(4, end) infinite;
+      }
+      @keyframes dots {
+        0%, 20% { content: ""; }
+        40% { content: "."; }
+        60% { content: ".."; }
+        80%, 100% { content: "..."; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="header">
+        <div class="title">Health Query Chatbot</div>
+        <div class="badge">Local API: /query</div>
+      </div>
+
+      <div id="chat" class="chat"></div>
+
+      <form id="composer" class="composer">
+        <input id="input" class="input" placeholder="Ask a health question..." autocomplete="off" />
+        <button id="send" class="btn" type="submit">Send</button>
+      </form>
+
+      <div class="footer">General information only. Not medical advice.</div>
+    </div>
+
+    <script>
+      const chat = document.getElementById("chat");
+      const form = document.getElementById("composer");
+      const input = document.getElementById("input");
+      const send = document.getElementById("send");
+
+      function addMessage(text, who, meta, pillText, pillWarn = false) {
+        const msg = document.createElement("div");
+        msg.className = `msg ${who}`;
+        const textEl = document.createElement("div");
+        textEl.className = "text";
+        textEl.textContent = text;
+        msg.appendChild(textEl);
+        if (pillText) {
+          const pill = document.createElement("div");
+          pill.className = pillWarn ? "pill warn" : "pill";
+          pill.textContent = pillText;
+          msg.appendChild(pill);
+        }
+        if (meta) {
+          const metaEl = document.createElement("div");
+          metaEl.className = "meta";
+          metaEl.textContent = meta;
+          msg.appendChild(metaEl);
+        }
+        chat.appendChild(msg);
+        chat.scrollTop = chat.scrollHeight;
+        return { msg, textEl };
+      }
+
+      function typewriter(target, text, speed = 12) {
+        let i = 0;
+        const timer = setInterval(() => {
+          const textEl = target.querySelector(".text");
+          if (textEl) {
+            textEl.textContent = text.slice(0, i++);
+          }
+          chat.scrollTop = chat.scrollHeight;
+          if (i > text.length) clearInterval(timer);
+        }, speed);
+      }
+
+      addMessage("Hi! Ask me a health question.", "bot");
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const text = input.value.trim();
+        if (!text) return;
+        addMessage(text, "user");
+        input.value = "";
+        send.disabled = true;
+
+        const thinking = addMessage("Thinking", "bot", null, "Analyzing request", false);
+        thinking.textEl.classList.add("dots");
+
+        try {
+          const res = await fetch("/query", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ query: text }),
+          });
+          const data = await res.json();
+          thinking.textEl.classList.remove("dots");
+
+          const route = data.route || "unknown";
+          const needsReasoning = route === "ensemble";
+          const isEmergency = route === "emergency";
+          const pillText = isEmergency ? "Emergency escalation" : (needsReasoning ? "Multi-model reasoning" : "Fast response");
+          const pillWarn = needsReasoning || isEmergency;
+
+          const debug = data.debug || {};
+          const ensembleInfo = debug.ensemble ? `models=${debug.ensemble.received}` : "";
+          const judgeInfo = debug.judge ? `judge=${debug.judge}` : "";
+          const metaParts = [`route=${route}`, `latency_ms=${data.latency_ms}`];
+          if (ensembleInfo) metaParts.push(ensembleInfo);
+          if (judgeInfo) metaParts.push(judgeInfo);
+
+          const botMsg = addMessage("", "bot", metaParts.join(" "), pillText, pillWarn);
+          typewriter(botMsg.msg, data.response || "No response", 10);
+        } catch (err) {
+          thinking.textEl.classList.remove("dots");
+          addMessage("Error contacting server.", "bot");
+        } finally {
+          send.disabled = false;
+          input.focus();
+        }
+      });
+    </script>
+  </body>
+</html>
